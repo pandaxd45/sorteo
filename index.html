@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>La Ruleta Decide</title>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&display=swap">
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 20px;
+        }
+        h1 {
+            color: white;
+            font-size: 2.5rem;
+            font-weight: 900;
+            margin-bottom: 20px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+        .wheel-container {
+            position: relative;
+            width: 350px;
+            height: 350px;
+            margin: 20px 0;
+        }
+        .wheel {
+            width: 100%;
+            height: 100%;
+            border-radius: 50%;
+            position: relative;
+            transition: transform 4s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+            box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+        }
+        .wheel-segment {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            left: 50%;
+            top: 50%;
+            transform-origin: 0% 100%;
+            clip-path: polygon(0 100%, 100% 100%, 100% 0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .wheel-segment span {
+            transform: rotate(90deg) translateY(-80px);
+            color: white;
+            font-weight: 700;
+            font-size: 14px;
+            text-align: center;
+            text-shadow: 1px 1px 2px rgba(0,0,0,0.5);
+        }
+        .pointer {
+            position: absolute;
+            top: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-top: 35px solid #ff4444;
+            z-index: 10;
+            filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+        }
+        .spin-btn {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+            color: white;
+            border: none;
+            padding: 15px 50px;
+            font-size: 1.3rem;
+            font-weight: 700;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 6px 20px rgba(238,90,36,0.5);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .spin-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 10px 30px rgba(238,90,36,0.6);
+        }
+        .spin-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        .winner {
+            margin-top: 20px;
+            padding: 20px 40px;
+            background: white;
+            border-radius: 15px;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            display: none;
+        }
+        .winner.show {
+            display: block;
+            animation: popIn 0.5s ease;
+        }
+        @keyframes popIn {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .winner h2 {
+            color: #ff4444;
+            font-size: 1.5rem;
+            margin-bottom: 10px;
+        }
+        .winner p {
+            color: #333;
+            font-size: 2rem;
+            font-weight: 900;
+        }
+        .options-form {
+            background: rgba(255,255,255,0.95);
+            padding: 25px;
+            border-radius: 20px;
+            margin-bottom: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            width: 100%;
+            max-width: 400px;
+        }
+        .options-form h3 {
+            color: #333;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+        }
+        .options-form input {
+            width: 100%;
+            padding: 12px;
+            margin-bottom: 10px;
+            border: 2px solid #ddd;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+        .options-form input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        .options-form button {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 25px;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body>
+    <h1>La Ruleta Decide</h1>
+    
+    <div class="options-form">
+        <h3>Ingresa las opciones:</h3>
+        <input type="text" id="opt1" placeholder="Opción 1" value="Maria">
+        <input type="text" id="opt2" placeholder="Opción 2" value="Juan">
+        <input type="text" id="opt3" placeholder="Opción 3" value="Pedro">
+        <input type="text" id="opt4" placeholder="Opción 4" value="GANADOR">
+        <button onclick="updateWheel()">Actualizar Ruleta</button>
+    </div>
+
+    <div class="wheel-container">
+        <div class="pointer"></div>
+        <div class="wheel" id="wheel"></div>
+    </div>
+
+    <button class="spin-btn" id="spinBtn" onclick="spin()">GIRAR</button>
+
+    <div class="winner" id="winner">
+        <h2>🎉 El ganador es:</h2>
+        <p id="winnerText"></p>
+    </div>
+
+    <script>
+        const colors = ['#FF6B6B', '#4ECDC4', '#45B7D1', '#96CEB4', '#FFEAA7', '#DDA0DD', '#98D8C8', '#F7DC6F'];
+        let segments = [];
+        let currentRotation = 0;
+
+        function getOptions() {
+            return [
+                document.getElementById('opt1').value || 'Opción 1',
+                document.getElementById('opt2').value || 'Opción 2',
+                document.getElementById('opt3').value || 'Opción 3',
+                document.getElementById('opt4').value || 'Opción 4'
+            ];
+        }
+
+        function createWheel() {
+            const wheel = document.getElementById('wheel');
+            const options = getOptions();
+            segments = options;
+            
+            wheel.innerHTML = '';
+            const anglePerSegment = 360 / options.length;
+            
+            options.forEach((opt, index) => {
+                const segment = document.createElement('div');
+                segment.className = 'wheel-segment';
+                segment.style.transform = `rotate(${index * anglePerSegment}deg)`;
+                segment.style.backgroundColor = colors[index % colors.length];
+                
+                const span = document.createElement('span');
+                span.textContent = opt;
+                segment.appendChild(span);
+                
+                wheel.appendChild(segment);
+            });
+        }
+
+        function updateWheel() {
+            createWheel();
+            currentRotation = 0;
+        }
+
+        function spin() {
+            const wheel = document.getElementById('wheel');
+            const btn = document.getElementById('spinBtn');
+            const winnerDiv = document.getElementById('winner');
+            const winnerText = document.getElementById('winnerText');
+            
+            btn.disabled = true;
+            winnerDiv.classList.remove('show');
+            
+            const options = getOptions();
+            const winnerIndex = 3;
+            const anglePerSegment = 360 / options.length;
+            
+            const baseRotations = 5;
+            const winnerAngle = winnerIndex * anglePerSegment + (anglePerSegment / 2);
+            const targetRotation = (baseRotations * 360) + (360 - winnerAngle);
+            
+            currentRotation += targetRotation;
+            
+            wheel.style.transform = `rotate(${currentRotation}deg)`;
+            
+            setTimeout(() => {
+                winnerText.textContent = options[winnerIndex];
+                winnerDiv.classList.add('show');
+                btn.disabled = false;
+            }, 4000);
+        }
+
+        createWheel();
+    </script>
+</body>
+</html>
